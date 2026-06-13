@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <base target="_top" />
+  <meta charset="utf-8" />
+  <style>
+    body { font-family: system-ui, "Malgun Gothic", sans-serif; max-width: 480px; margin: 0 auto; padding: 12px; }
+    h1 { font-size: 1.3rem; text-align: center; }
+    .row { margin: 8px 0; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    label { min-width: 72px; }
+    select, input { font-size: 1rem; padding: 4px; }
+    #timer { font-size: 3rem; text-align: center; font-variant-numeric: tabular-nums; margin: 12px 0; }
+    button { font-size: 1.05rem; padding: 8px 16px; cursor: pointer; }
+    .btns { display: flex; gap: 12px; justify-content: center; }
+    .panel { border-top: 1px solid #ddd; margin-top: 16px; padding-top: 8px; }
+    .panel h2 { font-size: 1rem; margin: 6px 0; }
+    .group { margin: 4px 0; }
+    .group b { color: #444; }
+    #msg { color: #c0392b; text-align: center; min-height: 1.2em; }
+    .muted { color: #999; }
+    ol { margin: 2px 0 8px 0; padding-left: 20px; }
+  </style>
+</head>
+<body>
+  <h1>낱말 외우기 기록</h1>
+
+  <div class="row">
+    <label>반</label>
+    <select id="classSel"></select>
+    <label>학습자</label>
+    <select id="studentSel"></select>
+    <input id="studentText" placeholder="직접 입력" style="width:90px" />
+  </div>
+  <div class="row">
+    <label>테스트 범위</label>
+    <select id="rangeSel"></select>
+  </div>
+
+  <div id="timer">00:00.0</div>
+  <div class="btns">
+    <button id="startBtn">시작</button>
+    <button id="stopBtn" disabled>정지</button>
+  </div>
+  <div class="row">
+    <label>메모</label>
+    <input id="memo" style="flex:1" />
+    <button id="saveBtn">저장</button>
+  </div>
+  <div id="msg"></div>
+
+  <div class="panel">
+    <h2>🏆 오늘의 Top5 (범위별)</h2>
+    <div id="todayTop5"></div>
+  </div>
+  <div class="panel">
+    <h2>📚 반별 Top5</h2>
+    <div id="classTop5"></div>
+  </div>
+  <div class="panel">
+    <h2>📉 가장 많이 단축된 Top5</h2>
+    <div id="improvedTop5"></div>
+  </div>
+  <div class="panel">
+    <h2>최근 기록</h2>
+    <div id="recent"></div>
+  </div>
+
+  <script>
+    // ----- live timer (client-only formatting for the ticking display) -----
+    var startMs = 0, rafTimer = null, elapsedSec = 0, running = false;
+
+    function fmtLive(sec) {
+      var t = Math.round(sec * 10);
+      var m = Math.floor(t / 600);
+      var s = Math.floor((t % 600) / 10);
+      var d = t % 10;
+      function p(n) { return (n < 10 ? '0' : '') + n; }
+      return p(m) + ':' + p(s) + '.' + d;
+    }
+    function tick() {
+      elapsedSec = (performance.now() - startMs) / 1000;
+      document.getElementById('timer').textContent = fmtLive(elapsedSec);
+      rafTimer = setTimeout(tick, 50);
+    }
+    document.getElementById('startBtn').onclick = function () {
+      startMs = performance.now();
+      running = true;
+      document.getElementById('startBtn').disabled = true;
+      document.getElementById('stopBtn').disabled = false;
+      tick();
+    };
+    document.getElementById('stopBtn').onclick = function () {
+      clearTimeout(rafTimer);
+      running = false;
+      document.getElementById('startBtn').disabled = false;
+      document.getElementById('stopBtn').disabled = true;
+    };
+    function resetTimer() {
+      clearTimeout(rafTimer);
+      running = false;
+      elapsedSec = 0;
+      document.getElementById('timer').textContent = '00:00.0';
+      document.getElementById('startBtn').disabled = false;
+      document.getElementById('stopBtn').disabled = true;
+    }
+
+    // ----- dropdowns -----
+    var roster = {};
+    function fillClassDropdown() {
+      var sel = document.getElementById('classSel');
+      sel.innerHTML = '';
+      Object.keys(roster).forEach(function (cls) {
+        var o = document.createElement('option');
+        o.value = cls; o.textContent = cls; sel.appendChild(o);
+      });
+      fillStudentDropdown();
+    }
+    function fillStudentDropdown() {
+      var cls = document.getElementById('classSel').value;
+      var sel = document.getElementById('studentSel');
+      sel.innerHTML = '';
+      (roster[cls] || []).forEach(function (st) {
+        var o = document.createElement('option');
+        o.value = st; o.textContent = st; sel.appendChild(o);
+      });
+    }
+    document.getElementById('classSel').onchange = fillStudentDropdown;
+
+    function fillRanges(ranges) {
+      var sel = document.getElementById('rangeSel');
+      sel.innerHTML = '';
+      ranges.forEach(function (r) {
+        var o = document.createElement('option');
+        o.value = r; o.textContent = r; sel.appendChild(o);
+      });
+    }
+
+    // ----- save -----
+    document.getElementById('saveBtn').onclick = function () {
+      var typed = document.getElementById('studentText').value.trim();
+      var record = {
+        class: document.getElementById('classSel').value,
+        student: typed || document.getElementById('studentSel').value,
+        range: document.getElementById('rangeSel').value,
+        seconds: Math.round(elapsedSec * 10) / 10,
+        memo: document.getElementById('memo').value
+      };
+      if (running) { setMsg('정지 후 저장하세요.'); return; }
+      if (!record.seconds) { setMsg('측정 시간이 없습니다.'); return; }
+      if (!record.class) { setMsg('반을 선택하세요.'); return; }
+      if (!record.student) { setMsg('학습자를 선택하거나 입력하세요.'); return; }
+      if (!record.range) { setMsg('테스트 범위를 선택하세요.'); return; }
+
+      setMsg('저장 중...');
+      document.getElementById('saveBtn').disabled = true;
+      google.script.run
+        .withSuccessHandler(function () {
+          setMsg('');
+          document.getElementById('memo').value = '';
+          document.getElementById('studentText').value = '';
+          resetTimer();
+          document.getElementById('saveBtn').disabled = false;
+          refresh();
+        })
+        .withFailureHandler(function (err) {
+          // keep all inputs + measured time so the user can retry
+          setMsg('저장 실패: ' + err.message + ' (다시 저장을 눌러주세요)');
+          document.getElementById('saveBtn').disabled = false;
+        })
+        .addRecord(record);
+    };
+
+    function setMsg(t) { document.getElementById('msg').textContent = t; }
+
+    // ----- rendering panels -----
+    function renderGrouped(elId, groups, labelKey) {
+      var el = document.getElementById(elId);
+      if (!groups || groups.length === 0) { el.innerHTML = '<span class="muted">아직 기록 없음</span>'; return; }
+      el.innerHTML = groups.map(function (g) {
+        var head = '[' + g[labelKey] + '] ';
+        var items = g.entries.map(function (e, i) {
+          return (i + 1) + '.' + e.student + ' ' + e.display;
+        }).join('  ');
+        return '<div class="group"><b>' + head + '</b>' + items + '</div>';
+      }).join('');
+    }
+    function renderImproved(groups) {
+      var el = document.getElementById('improvedTop5');
+      if (!groups || groups.length === 0) { el.innerHTML = '<span class="muted">아직 기록 없음</span>'; return; }
+      el.innerHTML = groups.map(function (e, i) {
+        return '<div class="group">' + (i + 1) + '.' + e.student + ' -' + e.display.delta + 's (' +
+          e.display.prev + '→' + e.display.curr + ', ' + e.range + ')</div>';
+      }).join('');
+    }
+    function renderRecent(rows) {
+      var el = document.getElementById('recent');
+      if (!rows || rows.length === 0) { el.innerHTML = '<span class="muted">아직 기록 없음</span>'; return; }
+      el.innerHTML = rows.map(function (r) {
+        var hm = r.datetime.slice(11);
+        return '<div class="group">' + hm + ' ' + r.class + ' ' + r.student + ' ' + r.range + ' ' + r.display + '</div>';
+      }).join('');
+    }
+
+    function todayStr() {
+      var d = new Date();
+      function p(n) { return (n < 10 ? '0' : '') + n; }
+      return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+    }
+
+    function refresh() {
+      google.script.run.withSuccessHandler(function (rk) {
+        renderGrouped('todayTop5', rk.todayTop5, 'range');
+        renderGrouped('classTop5', rk.classTop5, 'class');
+        renderImproved(rk.improvedTop5);
+      }).getRankings(todayStr());
+      google.script.run.withSuccessHandler(renderRecent).getRecentRecords(15);
+    }
+
+    // ----- init -----
+    google.script.run.withSuccessHandler(function (r) {
+      roster = r || {}; fillClassDropdown();
+    }).getRoster();
+    google.script.run.withSuccessHandler(fillRanges).getRanges();
+    refresh();
+  </script>
+</body>
+</html>
