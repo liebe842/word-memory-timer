@@ -94,6 +94,7 @@ function computeRankings(records, today) {
     priors.sort((a, b) => (String(a.datetime) < String(b.datetime) ? 1 : -1)); // newest first
     const prev = priors[0];
     const delta = prev.seconds - r.seconds;
+    if (delta <= 0) continue; // only count actual improvements ("단축"), not regressions
     const entry = {
       student: r.student,
       class: r.class,

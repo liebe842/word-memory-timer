@@ -100,6 +100,15 @@ test('computeRankings: excludes students with no prior same-range record', () =>
   assert.ok(!r.improvedTop5.some((e) => e.student === '박민수'));
 });
 
+test('computeRankings: excludes regressions from improvedTop5', () => {
+  const recs = [
+    { datetime: '2026-06-12 10:00', class: '1반', student: '홍길동', range: 'Day 1', seconds: 50.0, memo: '' },
+    { datetime: '2026-06-13 09:00', class: '1반', student: '홍길동', range: 'Day 1', seconds: 65.0, memo: '' },
+  ];
+  const r = computeRankings(recs, '2026-06-13');
+  assert.deepEqual(r.improvedTop5, []);
+});
+
 test('computeRankings: empty input yields empty groups', () => {
   const r = computeRankings([], '2026-06-13');
   assert.deepEqual(r.todayTop5, []);
