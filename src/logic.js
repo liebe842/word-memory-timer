@@ -10,6 +10,17 @@ function formatDuration(seconds) {
   return pad(mins) + ':' + pad(secs) + '.' + tenths;
 }
 
+function validateRecord(rec) {
+  const has = (v) => typeof v === 'string' && v.trim().length > 0;
+  if (!rec || !has(rec.class)) return { ok: false, message: '반을 선택하세요.' };
+  if (!has(rec.student)) return { ok: false, message: '학습자를 선택하거나 입력하세요.' };
+  if (!has(rec.range)) return { ok: false, message: '테스트 범위를 선택하세요.' };
+  if (!(Number(rec.seconds) > 0)) {
+    return { ok: false, message: '측정 시간이 없습니다. 시작/정지로 측정하세요.' };
+  }
+  return { ok: true };
+}
+
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { formatDuration };
+  module.exports = { formatDuration, validateRecord };
 }
