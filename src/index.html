@@ -171,14 +171,22 @@
 
     function setMsg(t) { document.getElementById('msg').textContent = t; }
 
+    function esc(s) {
+      return String(s)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
     // ----- rendering panels -----
     function renderGrouped(elId, groups, labelKey) {
       var el = document.getElementById(elId);
       if (!groups || groups.length === 0) { el.innerHTML = '<span class="muted">아직 기록 없음</span>'; return; }
       el.innerHTML = groups.map(function (g) {
-        var head = '[' + g[labelKey] + '] ';
+        var head = '[' + esc(g[labelKey]) + '] ';
         var items = g.entries.map(function (e, i) {
-          return (i + 1) + '.' + e.student + ' ' + e.display;
+          return (i + 1) + '.' + esc(e.student) + ' ' + e.display;
         }).join('  ');
         return '<div class="group"><b>' + head + '</b>' + items + '</div>';
       }).join('');
@@ -187,8 +195,8 @@
       var el = document.getElementById('improvedTop5');
       if (!groups || groups.length === 0) { el.innerHTML = '<span class="muted">아직 기록 없음</span>'; return; }
       el.innerHTML = groups.map(function (e, i) {
-        return '<div class="group">' + (i + 1) + '.' + e.student + ' -' + e.display.delta + 's (' +
-          e.display.prev + '→' + e.display.curr + ', ' + e.range + ')</div>';
+        return '<div class="group">' + (i + 1) + '.' + esc(e.student) + ' -' + e.display.delta + 's (' +
+          e.display.prev + '→' + e.display.curr + ', ' + esc(e.range) + ')</div>';
       }).join('');
     }
     function renderRecent(rows) {
@@ -196,30 +204,34 @@
       if (!rows || rows.length === 0) { el.innerHTML = '<span class="muted">아직 기록 없음</span>'; return; }
       el.innerHTML = rows.map(function (r) {
         var hm = r.datetime.slice(11);
-        return '<div class="group">' + hm + ' ' + r.class + ' ' + r.student + ' ' + r.range + ' ' + r.display + '</div>';
+        return '<div class="group">' + hm + ' ' + esc(r.class) + ' ' + esc(r.student) + ' ' + esc(r.range) + ' ' + r.display + '</div>';
       }).join('');
     }
 
-    function todayStr() {
-      var d = new Date();
-      function p(n) { return (n < 10 ? '0' : '') + n; }
-      return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
-    }
-
     function refresh() {
-      google.script.run.withSuccessHandler(function (rk) {
-        renderGrouped('todayTop5', rk.todayTop5, 'range');
-        renderGrouped('classTop5', rk.classTop5, 'class');
-        renderImproved(rk.improvedTop5);
-      }).getRankings(todayStr());
-      google.script.run.withSuccessHandler(renderRecent).getRecentRecords(15);
+      google.script.run
+        .withSuccessHandler(function (rk) {
+          renderGrouped('todayTop5', rk.todayTop5, 'range');
+          renderGrouped('classTop5', rk.classTop5, 'class');
+          renderImproved(rk.improvedTop5);
+        })
+        .withFailureHandler(function (e) { setMsg('랭킹 불러오기 실패: ' + e.message); })
+        .getRankings();
+      google.script.run
+        .withSuccessHandler(renderRecent)
+        .withFailureHandler(function (e) { setMsg('최근 기록 불러오기 실패: ' + e.message); })
+        .getRecentRecords(15);
     }
 
     // ----- init -----
-    google.script.run.withSuccessHandler(function (r) {
-      roster = r || {}; fillClassDropdown();
-    }).getRoster();
-    google.script.run.withSuccessHandler(fillRanges).getRanges();
+    google.script.run
+      .withSuccessHandler(function (r) { roster = r || {}; fillClassDropdown(); })
+      .withFailureHandler(function (e) { setMsg('명단 불러오기 실패: ' + e.message); })
+      .getRoster();
+    google.script.run
+      .withSuccessHandler(fillRanges)
+      .withFailureHandler(function (e) { setMsg('범위 불러오기 실패: ' + e.message); })
+      .getRanges();
     refresh();
   </script>
 </body>

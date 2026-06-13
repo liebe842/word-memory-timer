@@ -39,13 +39,13 @@ function ensureSheets_() {
   ensureSheet_(ss, SHEET_RANGES, HEADERS_RANGES);
 }
 
-function rowToRecord_(row) {
+function rowToRecord_(row, tz) {
   // Sheets may auto-coerce the 'yyyy-MM-dd HH:mm' string into a Date on read.
   // Normalize back to the canonical string so date-slicing and comparisons work.
   const dt = row[0];
   const datetime =
     dt instanceof Date
-      ? Utilities.formatDate(dt, Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm')
+      ? Utilities.formatDate(dt, tz, 'yyyy-MM-dd HH:mm')
       : String(dt);
   return {
     datetime: datetime,
@@ -106,24 +106,39 @@ function addRecord(record) {
 }
 
 function getRecentRecords(n) {
-  const sh = ensureSheet_(ss_(), SHEET_RECORDS, HEADERS_RECORDS);
-  const values = sh.getDataRange().getValues().slice(1).map(rowToRecord_);
+  const ss = ss_();
+  const sh = ensureSheet_(ss, SHEET_RECORDS, HEADERS_RECORDS);
+  const tz = ss.getSpreadsheetTimeZone();
+  const values = sh
+    .getDataRange()
+    .getValues()
+    .slice(1)
+    .map(function (row) { return rowToRecord_(row, tz); });
   return values
     .slice(-n)
     .reverse()
-    .map((r) => ({
-      datetime: r.datetime,
-      class: r.class,
-      student: r.student,
-      range: r.range,
-      seconds: r.seconds,
-      memo: r.memo,
-      display: formatDuration(r.seconds),
-    }));
+    .map(function (r) {
+      return {
+        datetime: r.datetime,
+        class: r.class,
+        student: r.student,
+        range: r.range,
+        seconds: r.seconds,
+        memo: r.memo,
+        display: formatDuration(r.seconds),
+      };
+    });
 }
 
-function getRankings(today) {
-  const sh = ensureSheet_(ss_(), SHEET_RECORDS, HEADERS_RECORDS);
-  const records = sh.getDataRange().getValues().slice(1).map(rowToRecord_);
+function getRankings() {
+  const ss = ss_();
+  const sh = ensureSheet_(ss, SHEET_RECORDS, HEADERS_RECORDS);
+  const tz = ss.getSpreadsheetTimeZone();
+  const records = sh
+    .getDataRange()
+    .getValues()
+    .slice(1)
+    .map(function (row) { return rowToRecord_(row, tz); });
+  const today = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
   return computeRankings(records, today);
 }
