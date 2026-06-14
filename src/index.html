@@ -3,65 +3,155 @@
 <head>
   <base target="_top" />
   <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700&family=Saira+Condensed:wght@600;700&family=Space+Mono:wght@700&display=swap" rel="stylesheet">
   <style>
-    body { font-family: system-ui, "Malgun Gothic", sans-serif; max-width: 480px; margin: 0 auto; padding: 12px; }
-    h1 { font-size: 1.3rem; text-align: center; }
-    .row { margin: 8px 0; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-    label { min-width: 72px; }
-    select, input { font-size: 1rem; padding: 4px; }
-    #timer { font-size: 3rem; text-align: center; font-variant-numeric: tabular-nums; margin: 12px 0; }
-    button { font-size: 1.05rem; padding: 8px 16px; cursor: pointer; }
-    .btns { display: flex; gap: 12px; justify-content: center; }
-    .panel { border-top: 1px solid #ddd; margin-top: 16px; padding-top: 8px; }
-    .panel h2 { font-size: 1rem; margin: 6px 0; }
-    .group { margin: 4px 0; }
-    .group b { color: #444; }
-    #msg { color: #c0392b; text-align: center; min-height: 1.2em; }
-    .muted { color: #999; }
+    :root{
+      --bg:#0D1117; --panel:#161C24; --line:#242C37;
+      --ink:#EAF1F8; --muted:#8A95A4; --accent:#26D8EF; --gold:#FFC24B; --danger:#FF6B6B;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--ink);
+      font-family:"Noto Sans KR",sans-serif;-webkit-font-smoothing:antialiased}
+    .wrap{max-width:460px;margin:0 auto;padding:18px 16px 40px}
+    .layout{display:block}
+    .topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+    .brand{font-family:"Black Han Sans";font-size:26px;line-height:1}
+    .brand b{color:var(--accent)}
+    .live{font-family:"Saira Condensed";font-weight:700;font-size:12px;letter-spacing:2px;color:var(--accent);
+      border:1px solid var(--accent);border-radius:99px;padding:4px 10px;text-transform:uppercase}
+
+    .controls{display:grid;gap:10px;margin-bottom:16px}
+    .field{display:flex;align-items:center;gap:10px}
+    .field>label{font-family:"Saira Condensed";font-weight:700;letter-spacing:1.5px;text-transform:uppercase;
+      font-size:12px;color:var(--muted);width:74px}
+    select,input{background:var(--panel);border:1px solid var(--line);color:var(--ink);border-radius:10px;
+      padding:9px 11px;font-size:14px;font-family:inherit;flex:1;min-width:0}
+    select:focus,input:focus{outline:2px solid var(--accent);outline-offset:1px}
+
+    .board{background:linear-gradient(180deg,#121922,#0C1117);border:1px solid var(--line);border-radius:18px;
+      padding:22px 18px;margin:6px 0 16px;position:relative;overflow:hidden}
+    .board::before{content:"";position:absolute;inset:0;
+      background:radial-gradient(120% 80% at 50% -10%, rgba(38,216,239,.12), transparent 60%)}
+    .board .lap{position:relative;font-family:"Saira Condensed";font-weight:700;letter-spacing:2px;font-size:12px;
+      color:var(--muted);text-transform:uppercase;margin-bottom:6px}
+    .timer{position:relative;font-family:"Space Mono";font-weight:700;font-size:62px;line-height:1;text-align:center;
+      letter-spacing:1px;text-shadow:0 0 24px rgba(38,216,239,.30)}
+    .timer .ms{color:var(--accent)}
+    .btns{position:relative;display:flex;gap:10px;margin-top:18px}
+    .btn{flex:1;border:none;border-radius:12px;padding:13px;font-size:15px;font-weight:700;font-family:inherit;
+      cursor:pointer;transition:filter .15s ease}
+    .btn:hover{filter:brightness(1.08)}
+    .btn.go{background:var(--accent);color:#04222A}
+    .btn.stop{background:transparent;color:var(--ink);border:1px solid var(--line)}
+    .btn:disabled{opacity:.4;cursor:default;filter:none}
+
+    .saverow{display:flex;gap:10px;align-items:center;margin-bottom:10px}
+    .saverow input{flex:1}
+    .btn.save{flex:0 0 auto;background:var(--gold);color:#2A1C00;border-radius:12px;padding:13px 20px}
+    .msg{color:var(--danger);text-align:center;min-height:1.3em;font-size:13px;margin-bottom:16px}
+
+    .sec{margin-bottom:22px}
+    .sec-h{display:flex;align-items:baseline;gap:8px;margin:0 2px 10px}
+    .sec-h .ic{font-size:16px}
+    .sec-h h2{margin:0;font-family:"Saira Condensed";font-weight:700;letter-spacing:2px;text-transform:uppercase;font-size:14px}
+    .sec-h .tag{margin-left:auto;font-size:11px;color:var(--muted);font-family:"Space Mono"}
+    .rank{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+    .rank .muted{display:block;color:var(--muted);padding:14px;font-size:13px}
+    .grp-label{font-family:"Saira Condensed";font-weight:700;letter-spacing:1.5px;font-size:12px;color:var(--accent);padding:10px 14px 4px}
+    .row{display:flex;align-items:center;gap:12px;padding:10px 14px;border-top:1px solid var(--line)}
+    .row:first-child{border-top:none}
+    .grp-label+.row{border-top:none}
+    .pos{font-family:"Space Mono";font-weight:700;font-size:13px;width:22px;height:22px;border-radius:6px;
+      display:grid;place-items:center;background:#1E2733;color:var(--muted);flex:0 0 auto}
+    .pos.p1{background:var(--gold);color:#2A1C00}
+    .nm{font-weight:500;min-width:0}
+    .tm{margin-left:auto;font-family:"Space Mono";font-weight:700;font-size:15px;flex:0 0 auto}
+    .delta{margin-left:auto;font-family:"Space Mono";font-weight:700;color:var(--accent);flex:0 0 auto}
+    .sub{display:block;color:var(--muted);font-size:11px;font-weight:400;margin-top:2px}
+    .recent .row{font-size:13px;color:var(--muted)}
+    .recent .nm{font-weight:400}
+    .recent .tm{color:var(--ink)}
+
+    /* ---------- desktop: 2-column scoreboard (50 / 50) ---------- */
+    @media (min-width:900px){
+      .wrap{max-width:1080px;padding:28px 28px 56px}
+      .brand{font-size:32px}
+      .topbar{margin-bottom:24px}
+      .layout{display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:start}
+      .panel-left{position:sticky;top:28px}
+      .panel-left .board{margin:0 0 14px}
+      .timer{font-size:84px}
+      .panel-right{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}
+      .panel-right .sec{margin-bottom:0}
+      .sec-h h2{font-size:15px}
+    }
+    @media (min-width:1180px){
+      .wrap{max-width:1180px}
+      .timer{font-size:92px}
+    }
+    @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
   </style>
 </head>
 <body>
-  <h1>낱말 외우기 기록</h1>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="brand">낱말 <b>외우기</b></div>
+      <div class="live">● Live</div>
+    </div>
 
-  <div class="row">
-    <label>반</label>
-    <select id="classSel"></select>
-    <label>학습자</label>
-    <select id="studentSel"></select>
-    <input id="studentText" placeholder="직접 입력" style="width:90px" />
-  </div>
-  <div class="row">
-    <label>테스트 범위</label>
-    <select id="rangeSel"></select>
-  </div>
+    <div class="layout">
+      <div class="panel-left">
+        <div class="controls">
+          <div class="field">
+            <label>반</label>
+            <select id="classSel"></select>
+            <select id="studentSel"></select>
+            <input id="studentText" placeholder="직접 입력" style="flex:0 0 96px" />
+          </div>
+          <div class="field">
+            <label>범위</label>
+            <select id="rangeSel"></select>
+          </div>
+        </div>
 
-  <div id="timer">00:00.0</div>
-  <div class="btns">
-    <button id="startBtn">시작</button>
-    <button id="stopBtn" disabled>정지</button>
-  </div>
-  <div class="row">
-    <label>메모</label>
-    <input id="memo" style="flex:1" />
-    <button id="saveBtn">저장</button>
-  </div>
-  <div id="msg"></div>
+        <div class="board">
+          <div class="lap">측정 시간</div>
+          <div class="timer" id="timer">00:00<span class="ms">.0</span></div>
+          <div class="btns">
+            <button class="btn go" id="startBtn">▶ 시작</button>
+            <button class="btn stop" id="stopBtn" disabled>■ 정지</button>
+          </div>
+        </div>
 
-  <div class="panel">
-    <h2>🏆 오늘의 Top5 (범위별)</h2>
-    <div id="todayTop5"></div>
-  </div>
-  <div class="panel">
-    <h2>📚 반별 Top5</h2>
-    <div id="classTop5"></div>
-  </div>
-  <div class="panel">
-    <h2>📉 가장 많이 단축된 Top5</h2>
-    <div id="improvedTop5"></div>
-  </div>
-  <div class="panel">
-    <h2>최근 기록</h2>
-    <div id="recent"></div>
+        <div class="saverow">
+          <input id="memo" placeholder="메모 (선택)" />
+          <button class="btn save" id="saveBtn">저장</button>
+        </div>
+        <div class="msg" id="msg"></div>
+      </div>
+
+      <div class="panel-right">
+        <div class="sec">
+          <div class="sec-h"><span class="ic">🏆</span><h2>오늘의 Top5</h2><span class="tag">범위별</span></div>
+          <div class="rank" id="todayTop5"></div>
+        </div>
+        <div class="sec">
+          <div class="sec-h"><span class="ic">📚</span><h2>반별 Top5</h2></div>
+          <div class="rank" id="classTop5"></div>
+        </div>
+        <div class="sec">
+          <div class="sec-h"><span class="ic">📉</span><h2>가장 많이 단축</h2></div>
+          <div class="rank" id="improvedTop5"></div>
+        </div>
+        <div class="sec recent">
+          <div class="sec-h"><span class="ic">🕑</span><h2>최근 기록</h2></div>
+          <div class="rank" id="recent"></div>
+        </div>
+      </div>
+    </div>
   </div>
 
   <script>
@@ -76,9 +166,15 @@
       function p(n) { return (n < 10 ? '0' : '') + n; }
       return p(m) + ':' + p(s) + '.' + d;
     }
+    function showTimer(str) {
+      // color the ".s" tenths with the accent, like the static design
+      var i = str.lastIndexOf('.');
+      document.getElementById('timer').innerHTML =
+        str.slice(0, i) + '<span class="ms">' + str.slice(i) + '</span>';
+    }
     function tick() {
       elapsedSec = (performance.now() - startMs) / 1000;
-      document.getElementById('timer').textContent = fmtLive(elapsedSec);
+      showTimer(fmtLive(elapsedSec));
       rafTimer = setTimeout(tick, 50);
     }
     document.getElementById('startBtn').onclick = function () {
@@ -98,7 +194,7 @@
       clearTimeout(rafTimer);
       running = false;
       elapsedSec = 0;
-      document.getElementById('timer').textContent = '00:00.0';
+      showTimer('00:00.0');
       document.getElementById('startBtn').disabled = false;
       document.getElementById('stopBtn').disabled = true;
     }
@@ -184,19 +280,23 @@
       var el = document.getElementById(elId);
       if (!groups || groups.length === 0) { el.innerHTML = '<span class="muted">아직 기록 없음</span>'; return; }
       el.innerHTML = groups.map(function (g) {
-        var head = '[' + esc(g[labelKey]) + '] ';
-        var items = g.entries.map(function (e, i) {
-          return (i + 1) + '.' + esc(e.student) + ' ' + e.display;
-        }).join('  ');
-        return '<div class="group"><b>' + head + '</b>' + items + '</div>';
+        var head = '<div class="grp-label">' + esc(g[labelKey]) + '</div>';
+        var rows = g.entries.map(function (e, i) {
+          return '<div class="row"><span class="pos' + (i === 0 ? ' p1' : '') + '">' + (i + 1) + '</span>' +
+            '<span class="nm">' + esc(e.student) + '</span>' +
+            '<span class="tm">' + e.display + '</span></div>';
+        }).join('');
+        return head + rows;
       }).join('');
     }
     function renderImproved(groups) {
       var el = document.getElementById('improvedTop5');
       if (!groups || groups.length === 0) { el.innerHTML = '<span class="muted">아직 기록 없음</span>'; return; }
       el.innerHTML = groups.map(function (e, i) {
-        return '<div class="group">' + (i + 1) + '.' + esc(e.student) + ' -' + e.display.delta + 's (' +
-          e.display.prev + '→' + e.display.curr + ', ' + esc(e.range) + ')</div>';
+        return '<div class="row"><span class="pos' + (i === 0 ? ' p1' : '') + '">' + (i + 1) + '</span>' +
+          '<span class="nm">' + esc(e.student) +
+          '<span class="sub">' + e.display.prev + '→' + e.display.curr + ' · ' + esc(e.range) + '</span></span>' +
+          '<span class="delta">−' + e.display.delta + 's</span></div>';
       }).join('');
     }
     function renderRecent(rows) {
@@ -204,7 +304,8 @@
       if (!rows || rows.length === 0) { el.innerHTML = '<span class="muted">아직 기록 없음</span>'; return; }
       el.innerHTML = rows.map(function (r) {
         var hm = r.datetime.slice(11);
-        return '<div class="group">' + hm + ' ' + esc(r.class) + ' ' + esc(r.student) + ' ' + esc(r.range) + ' ' + r.display + '</div>';
+        return '<div class="row"><span class="nm">' + hm + ' · ' + esc(r.class) + ' ' + esc(r.student) +
+          ' · ' + esc(r.range) + '</span><span class="tm">' + r.display + '</span></div>';
       }).join('');
     }
 

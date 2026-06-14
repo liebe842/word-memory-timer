@@ -3,3 +3,9 @@
 
 # Node
 node_modules/
+
+# Design exploration / preview artifacts (kept local only)
+design-mockups/
+.playwright-mcp/
+shot-*.png
+webapp-initial.png
