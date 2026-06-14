@@ -1,0 +1,5 @@
+# clasp project config — contains scriptId, keep local only
+.clasp.json
+
+# Node
+node_modules/
